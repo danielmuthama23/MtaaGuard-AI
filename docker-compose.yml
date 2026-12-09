@@ -1,0 +1,8 @@
+services:
+  api:
+    build: .
+    env_file: .env
+    ports: ["8000:8000"]
+  # Production add-ons (wired via env when enabled):
+  # postgres: { image: postgres:16, environment: { POSTGRES_PASSWORD: mtaaguard } }
+  # redis:    { image: redis:7 }
