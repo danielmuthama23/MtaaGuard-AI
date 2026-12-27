@@ -26,7 +26,7 @@ ENDPOINTS = {
 
 
 class CMCError(RuntimeError):
-    pass
+    """Raised when CoinMarketCap data is unavailable or malformed."""
 
 
 class _TTLCache:
@@ -106,10 +106,15 @@ class CoinMarketCapClient:
         end = datetime.now(timezone.utc)
         start = end - timedelta(days=days)
         body = self._get("historical", {"symbol": symbol, "time_start": start.isoformat(), "time_end": end.isoformat(),
-                                        "interval": "daily", "convert": "USD"})["data"]
-        entry = body.get(symbol) if isinstance(body, dict) and symbol in body else body
+                                        "interval": "daily", "convert": "USD"})
+        data = body.get("data")
+        if data is None:
+            raise CMCError("Historical endpoint returned no data")
+        entry = data.get(symbol) if isinstance(data, dict) and symbol in data else data
         if isinstance(entry, list):
             entry = entry[0]
+        if not isinstance(entry, dict):
+            raise CMCError("Historical endpoint returned an invalid payload")
         quotes = entry.get("quotes", [])
         return [{"t": q["timestamp"][:10], "price": q["quote"]["USD"]["price"]} for q in quotes]
 

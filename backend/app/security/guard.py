@@ -24,16 +24,19 @@ MAX_INPUT = 5000
 
 
 def scan_input(text: str) -> dict:
-    text = (text or "")[:MAX_INPUT]
+    original = text or ""
+    truncated = len(original) > MAX_INPUT
+    text = original[:MAX_INPUT]
     patterns = [m.group(0) for p in INJECTION_PATTERNS for m in [re.search(p, text, re.I)] if m]
     urls = []
     for u in URL_RE.findall(text):
+        u = u.rstrip(".,;:)!?]")
         if u[0].isdigit():
             continue
         flag = ("Shortened or chat-invite link hides the destination" if SHORTENERS.search(u)
                 else "Domain ending often used in throwaway sites" if THROWAWAY_TLD.search(u) else "No known issue")
         urls.append({"url": u, "flag": flag})
-    return {"injection": bool(patterns), "patterns": patterns, "urls": urls, "truncated": len(text) >= MAX_INPUT}
+    return {"injection": bool(patterns), "patterns": patterns, "urls": urls, "truncated": truncated}
 
 
 def fence(text: str) -> str:

@@ -88,3 +88,14 @@ def test_cmc_client_normalises_live_payload():
     a = c.listings()[0]
     assert a["symbol"] == "BTC" and a["vol7avg"] == pytest.approx(100.0)
     assert c.calls[0]["endpoint"] == "/v1/cryptocurrency/listings/latest"
+
+
+def test_blank_api_text_is_rejected():
+    c = TestClient(app)
+    assert c.post("/api/family/analyze", json={"text": "   "}).status_code == 422
+    assert c.post("/api/civic/verify", json={"claim": "   "}).status_code == 422
+
+
+def test_security_report_truncation_is_accurate():
+    assert guard.scan_input("a" * 4999)["truncated"] is False
+    assert guard.scan_input("a" * 5001)["truncated"] is True

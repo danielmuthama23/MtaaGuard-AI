@@ -7,7 +7,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from .agents import orchestrator, tools
 from .analytics import scoring
@@ -40,9 +40,25 @@ async def rate_limit_and_audit(request: Request, call_next):
 class TextIn(BaseModel):
     text: str = Field(min_length=3, max_length=5000)
 
+    @field_validator("text")
+    @classmethod
+    def text_must_not_be_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("text must not be blank")
+        return value
+
 
 class ClaimIn(BaseModel):
     claim: str = Field(min_length=3, max_length=500)
+
+    @field_validator("claim")
+    @classmethod
+    def claim_must_not_be_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("claim must not be blank")
+        return value
 
 
 class ToolCall(BaseModel):
